@@ -5,9 +5,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 分支策略（必须遵守）
 
 - `main`：受保护分支，**禁止直接修改文件、提交、合并或推送**。`main` 只保留初始基线。
-- `dev`：集成分支，功能开发完成后合并到此。
-- `feature/*`：功能开发分支，从 `dev` 切出，例如 `feature/deepseek-chat`（当前开发分支）。
-- 本地 `.githooks` 已通过 `git config core.hooksPath .githooks` 生效，会拦截 `main` 上的 `commit`、`merge --commit` 与 `push`。开工前先确认当前分支：`git branch --show-current`。
+- `dev`：集成分支，**禁止在 dev 上直接开发提交**；只接收 `feature/*` 合并进来的提交。
+- `feature/*`：功能开发分支。**每个任务都必须从 `dev` 新建对应的 feature 分支**，在 feature 分支上开发、提交，完成后合并回 `dev`。
+- 标准流程：
+  ```bash
+  git switch dev
+  git switch -c feature/<任务名>     # 从 dev 新建
+  # ... 在 feature 分支开发、测试、提交 ...
+  git switch dev
+  git merge --no-ff feature/<任务名>  # 合并回 dev
+  ```
+- 本地 `.githooks` 已通过 `git config core.hooksPath .githooks` 生效：
+  - `main` 上禁止 `commit`、`merge --commit`、`push`；
+  - `dev` 上禁止普通提交（仅放行合并 feature 分支产生的合并提交）；
+  - 推送 `main` 被拦截。
+- 开工前先确认当前分支：`git branch --show-current`；不要在 `main` 或 `dev` 上直接改代码。
 - 远端仓库如托管在 GitHub/GitLab，还需在平台设置中为 `main` 开启分支保护（禁止直接 push / force push）。
 
 ## 常用命令
