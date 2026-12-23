@@ -60,7 +60,22 @@ pnpm build
 pnpm lint
 ```
 
-数据库：`docker compose up -d` 启动 MySQL 8.4 容器 `jn-mysql`（127.0.0.1:3306，库 `jn`，用户 `jn_app`）。8001 端口为此项目后端使用（8000 可能被其他项目占用）。
+Docker 部署 / 数据库：
+
+```bash
+docker compose up -d mysql      # 仅启动 MySQL（本地开发用）
+docker compose up -d --build    # 全栈部署：mysql + backend + frontend（Nginx 80 端口）
+docker compose ps
+docker compose logs -f backend frontend
+docker compose down
+```
+
+- `backend/Dockerfile`：基于 `python:3.14-slim` + uv 构建，容器内 `alembic upgrade head && uvicorn ... --port 8000`
+- `frontend/Dockerfile`：Node 24 构建后拷贝到 `nginx:alpine`；`frontend/nginx.conf` 负责 SPA fallback 与 `/api/` 反向代理（已关闭 proxy_buffering 以支持 SSE）
+- `backend/.dockerignore` 排除了 `.env`，密钥通过 compose 环境变量（根目录 `.env`，参考 `.env.example`）注入
+- 若 Docker 构建无外网访问，使用 `docker compose build --build-arg HTTP_PROXY=... --build-arg HTTPS_PROXY=...`；前端默认 npm 源为 `https://registry.npmmirror.com`（可用 `NPM_REGISTRY` 构建参数覆盖）
+
+数据库：`docker compose up -d mysql` 启动 MySQL 8.4 容器 `jn-mysql`（127.0.0.1:3306，库 `jn`，用户 `jn_app`）。8001 端口为此项目后端开发端口（8000 可能被其他项目占用；容器内后端监听 8000 不对外暴露）。
 
 ## 架构要点
 

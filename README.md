@@ -14,17 +14,42 @@
 
 ## 目录
 
-- `frontend/` React 前端（开发端口 5173）
-- `backend/` FastAPI 后端（端口 8001）
-- `docker-compose.yml` MySQL 8.4 容器（`jn-mysql`，端口 3306）
+- `frontend/` React 前端（开发端口 5173；Docker 中由 Nginx 提供，端口 80）
+- `backend/` FastAPI 后端（开发端口 8001；Docker 内部端口 8000）
+- `docker-compose.yml` MySQL + 后端 + 前端全栈容器编排
 - `docs/superpowers/` 设计文档与实施计划
 
-## 启动
+## Docker 一键部署（生产方式）
+
+```bash
+cp .env.example .env          # 按需修改 SECRET_KEY、DEEPSEEK_API_KEY、FRONTEND_PORT
+docker compose up -d --build  # 构建并启动 mysql、backend、frontend
+```
+
+访问 http://localhost （若设置了 `FRONTEND_PORT` 则为对应端口）。
+
+- 前端 Nginx 容器同时托管构建后的静态资源，并把 `/api/` 反向代理到后端容器（SSE 已关闭缓冲）
+- 后端容器启动时自动执行 `alembic upgrade head`，依赖 MySQL 健康检查通过后启动
+- 容器：`jn-mysql`、`jn-backend`、`jn-frontend`
+- 查看日志/状态：`docker compose logs -f`、`docker compose ps`
+- 停止：`docker compose down`（数据保存在命名卷 `jn_jn_mysql_data`）
+
+若构建环境无法直接访问 npm 源，可通过构建参数指定代理，例如：
+
+```bash
+docker compose build \
+  --build-arg HTTP_PROXY=http://host:port \
+  --build-arg HTTPS_PROXY=http://host:port
+```
+
+前端 Dockerfile 默认使用 `https://registry.npmmirror.com` 作为 npm 源，可用 `--build-arg NPM_REGISTRY=https://registry.npmjs.org` 覆盖。
+
+## 本地开发启动
 
 ### 1. 数据库
 
 ```bash
-docker compose up -d
+docker compose up -d mysql
 ```
 
 ### 2. 后端
