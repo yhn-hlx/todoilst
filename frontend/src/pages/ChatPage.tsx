@@ -87,6 +87,7 @@ export default function ChatPage() {
       if (abortRef.current) {
         abortRef.current.abort()
         abortRef.current = null
+        setStreaming(false)
       }
       activeIdRef.current = id
       setActiveId(id)
@@ -130,6 +131,7 @@ export default function ChatPage() {
   }, [selectConversation, showToast])
 
   useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
     void fetchBalance(Boolean(user?.has_api_key))
   }, [fetchBalance, user?.has_api_key])
 
@@ -249,8 +251,8 @@ export default function ChatPage() {
       } finally {
         if (abortRef.current === controller) {
           abortRef.current = null
+          setStreaming(false)
         }
-        setStreaming(false)
       }
     },
     [],
@@ -260,6 +262,7 @@ export default function ChatPage() {
     if (streaming && abortRef.current) {
       abortRef.current.abort()
       abortRef.current = null
+      setStreaming(false)
     }
     try {
       const conversation = await conversationApi.create()
@@ -295,6 +298,7 @@ export default function ChatPage() {
         if (abortRef.current) {
           abortRef.current.abort()
           abortRef.current = null
+          setStreaming(false)
         }
         activeIdRef.current = null
         setActiveId(null)
@@ -470,12 +474,13 @@ export default function ChatPage() {
         />
       </main>
 
-      <ApiKeyModal
-        open={apiKeyOpen}
-        hasApiKey={user.has_api_key}
-        onUpdated={handleApiKeyUpdated}
-        onClose={() => setApiKeyOpen(false)}
-      />
+      {apiKeyOpen && (
+        <ApiKeyModal
+          hasApiKey={user.has_api_key}
+          onUpdated={handleApiKeyUpdated}
+          onClose={() => setApiKeyOpen(false)}
+        />
+      )}
 
       {toast && <div className="toast">{toast}</div>}
     </div>

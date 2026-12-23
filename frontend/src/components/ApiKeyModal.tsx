@@ -1,16 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import { getErrorMessage, userApi } from '../api/client'
 
 interface ApiKeyModalProps {
-  open: boolean
   hasApiKey: boolean
   onUpdated: (hasApiKey: boolean) => void
   onClose: () => void
 }
 
 export default function ApiKeyModal({
-  open,
   hasApiKey,
   onUpdated,
   onClose,
@@ -18,16 +16,6 @@ export default function ApiKeyModal({
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (open) {
-      setValue('')
-      setError(null)
-      setBusy(false)
-    }
-  }, [open])
-
-  if (!open) return null
 
   const handleSave = async () => {
     const apiKey = value.trim()
