@@ -38,6 +38,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 开工前先确认当前分支：`git branch --show-current`；不要在 `main` 或 `dev` 上直接改代码。
 - 远端仓库需在平台设置中为 `main` 开启分支保护（禁止直接 push / force push，仅允许通过 PR 合并）；首次建远程仓库时若远端尚无 `main`，由管理员一次性推送本地 `main` 基线（唯一例外，可 `git push --no-verify -u origin main`），随后立即开启保护。
 
+## 文档产出要求
+
+每个任务在开发过程中必须产出并随代码提交以下两类文档（统一放在 `docs/superpowers/`）：
+
+- **规格设计文档**：`docs/superpowers/specs/YYYY-MM-DD-<主题>-design.md`，说明背景与目标、非目标、约束、方案对比与取舍、详细设计、验证方式。
+- **实施计划文档**：`docs/superpowers/plans/YYYY-MM-DD-<主题>.md`，按任务拆分步骤（`- [ ]` / `- [x]`），列出涉及文件、接口约定、命令与验证结果。
+
+修改代码时同步更新对应规格和计划文档；没有规格设计文件和计划文档的任务视为未完成。
+
 ## 常用命令
 
 后端（`backend/`，uv 管理）：
