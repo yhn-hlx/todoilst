@@ -1,0 +1,44 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 分支策略（必须遵守）
+
+- `main`：受保护分支，**禁止直接修改文件、提交、合并或推送**。`main` 只保留初始基线。
+- `dev`：集成分支，功能开发完成后合并到此。
+- `feature/*`：功能开发分支，从 `dev` 切出，例如 `feature/deepseek-chat`（当前开发分支）。
+- 本地 `.githooks` 已通过 `git config core.hooksPath .githooks` 生效，会拦截 `main` 上的 `commit`、`merge --commit` 与 `push`。开工前先确认当前分支：`git branch --show-current`。
+- 远端仓库如托管在 GitHub/GitLab，还需在平台设置中为 `main` 开启分支保护（禁止直接 push / force push）。
+
+## 常用命令
+
+后端（`backend/`，uv 管理）：
+
+```bash
+uv sync
+uv run uvicorn app.main:app --reload --port 8001
+uv run pytest -q
+uv run pytest tests/test_chat.py::test_stream_chat_events_and_persistence -v
+uv run alembic revision --autogenerate -m "描述"
+uv run alembic upgrade head
+```
+
+前端（`frontend/`，pnpm 管理）：
+
+```bash
+pnpm install
+pnpm dev          # 5173，/api 代理到 127.0.0.1:8001
+pnpm build
+pnpm lint
+```
+
+数据库：`docker compose up -d` 启动 MySQL 8.4 容器 `jn-mysql`（127.0.0.1:3306，库 `jn`，用户 `jn_app`）。8001 端口为此项目后端使用（8000 可能被其他项目占用）。
+
+## 架构要点
+
+- **后端**：FastAPI 分层 `app/api/routes`（auth、conversations、chat、user、health）、`app/models`（User / Conversation / Message）、`app/schemas`、`app/services/deepseek.py`、`app/core`（配置与 JWT/Fernet 安全）、`app/db`。同步 SQLAlchemy 2 + PyMySQL，Alembic 迁移由 `alembic/env.py` 读取 `settings.database_url`。
+- **认证**：JWT Bearer（`app/api/deps.py:get_current_user`），会话按 `user_id` 隔离；密码 bcrypt；用户 DeepSeek API Key 经 Fernet 加密存 `users.api_key_encrypted`，未设置时回退 `settings.deepseek_api_key`（`app/api/routes/user.py:resolve_api_key`）。
+- **SSE 流式对话**：`POST /api/conversations/{id}/messages` 与 `/regenerate` 由 `app/api/routes/chat.py` 调用 DeepSeek 官方 Chat Completions（`stream: true`），向上游客户端转发事件 `reasoning` / `content` / `search` / `title` / `done` / `error`。流结束后（或客户端中断时）把 assistant 消息、`reasoning_content`、`server_tool_calls`、`annotations` 落库。
+- **DeepSeek 接口约定**：模型为 `deepseek-flash`（UI 显示 DeepSeek-V4.1-Flash）与 `deepseek-v4-pro`；深度思考用 `thinking.type`；联网搜索用 `tools: [{"type":"deepseek_web_search"}]`；自动标题用 `title: {"enabled": true}`。当请求携带 `tools` 时，历史 assistant 消息必须原样回传 `reasoning_content` 与 `server_tool_calls`，否则上游返回 400（见 `_build_payload`）。余额来自 `GET /user/balance`。
+- **前端**：React 19 + Vite + TypeScript，axios（`src/api/client.ts`）处理常规请求，`streamRequest` 用 `fetch` + `ReadableStream` 解析 SSE（需要携带 Authorization 头）；`src/context/AuthContext.tsx` 管理 token/user；`src/pages/ChatPage.tsx` 管理会话、消息与流状态；`src/components` 包括 Sidebar、MessageItem（`react-markdown` + `remark-gfm` + `rehype-highlight`）、Composer、ApiKeyModal。
+- **测试**：`backend/tests/conftest.py` 用 SQLite 内存库覆盖 `get_db`，DeepSeek 上游在 `tests/test_chat.py` 中通过 monkeypatch `stream_chat` 模拟；不要依赖真实 API Key。
