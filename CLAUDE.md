@@ -9,18 +9,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `feature/*`：功能开发分支。**每个任务都必须从 `dev` 新建对应的 feature 分支**，在 feature 分支上开发、提交，完成后合并回 `dev`。
 - 标准流程：
   ```bash
+  # 1. 从 dev 新建 feature 分支开发
   git switch dev
-  git switch -c feature/<任务名>     # 从 dev 新建
+  git switch -c feature/<任务名>
   # ... 在 feature 分支开发、测试、提交 ...
+
+  # 2. 功能完成后合并回 dev
   git switch dev
-  git merge --no-ff feature/<任务名>  # 合并回 dev
+  git merge --no-ff feature/<任务名>
+
+  # 3. 推送 dev 到远程
+  git push origin dev
+
+  # 4. 在远程平台创建 PR：dev -> main，评审/CI 通过后在平台合并
+  ```
+- **交付规则**：功能开发完毕并合并到 `dev` 后，推送 `dev` 分支到远程仓库，然后在远程平台（GitHub/GitLab 等）提交 PR 将 `dev` 合并到 `main`。**禁止本地直接 push `main` 或在本地合并 `main`**，`main` 的更新只能通过平台 PR 完成。
+- PR 合并到 `main` 后同步 `dev`：
+  ```bash
+  git switch dev
+  git fetch origin
+  git merge origin/main
+  git push origin dev
   ```
 - 本地 `.githooks` 已通过 `git config core.hooksPath .githooks` 生效：
   - `main` 上禁止 `commit`、`merge --commit`、`push`；
   - `dev` 上禁止普通提交（仅放行合并 feature 分支产生的合并提交）；
   - 推送 `main` 被拦截。
 - 开工前先确认当前分支：`git branch --show-current`；不要在 `main` 或 `dev` 上直接改代码。
-- 远端仓库如托管在 GitHub/GitLab，还需在平台设置中为 `main` 开启分支保护（禁止直接 push / force push）。
+- 远端仓库需在平台设置中为 `main` 开启分支保护（禁止直接 push / force push，仅允许通过 PR 合并）；首次建远程仓库时若远端尚无 `main`，由管理员一次性推送本地 `main` 基线（唯一例外，可 `git push --no-verify -u origin main`），随后立即开启保护。
 
 ## 常用命令
 
