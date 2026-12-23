@@ -22,21 +22,28 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => Boolean(getToken()))
 
   useEffect(() => {
-    if (!getToken()) {
-      setLoading(false)
-      return
-    }
+    if (!getToken()) return
+    let cancelled = false
     authApi
       .me()
-      .then((data) => setUser(data))
-      .catch(() => {
-        clearToken()
-        setUser(null)
+      .then((data) => {
+        if (!cancelled) setUser(data)
       })
-      .finally(() => setLoading(false))
+      .catch(() => {
+        if (!cancelled) {
+          clearToken()
+          setUser(null)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const applyAuth = useCallback((data: TokenResponse) => {

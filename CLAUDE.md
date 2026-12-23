@@ -83,6 +83,7 @@ docker compose down
 - `frontend/Dockerfile`：Node 24 构建后拷贝到 `nginx:alpine`；`frontend/nginx.conf` 负责 SPA fallback 与 `/api/` 反向代理（已关闭 proxy_buffering 以支持 SSE）
 - `backend/.dockerignore` 排除了 `.env`，密钥通过 compose 环境变量（根目录 `.env`，参考 `.env.example`）注入
 - 若 Docker 构建无外网访问，使用 `docker compose build --build-arg HTTP_PROXY=... --build-arg HTTPS_PROXY=...`；前端默认 npm 源为 `https://registry.npmmirror.com`（可用 `NPM_REGISTRY` 构建参数覆盖）
+- 若容器运行时无法直连 DeepSeek API，可在根目录 `.env` 配置 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`（compose 已注入后端容器），Docker Desktop 环境一般为 `http://http.docker.internal:3128`
 
 数据库：`docker compose up -d mysql` 启动 MySQL 8.4 容器 `jn-mysql`（127.0.0.1:3306，库 `jn`，用户 `jn_app`）。8001 端口为此项目后端开发端口（8000 可能被其他项目占用；容器内后端监听 8000 不对外暴露）。
 

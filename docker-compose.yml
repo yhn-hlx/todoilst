@@ -31,6 +31,9 @@ services:
       SECRET_KEY: ${SECRET_KEY:-jn-dev-4f8c9a2e6b1d7c3f5e9a0b8d2c4f6e1a7b9d3c5e}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_API_BASE: ${DEEPSEEK_API_BASE:-https://api.deepseek.com}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
     depends_on:
       mysql:
         condition: service_healthy

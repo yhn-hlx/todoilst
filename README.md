@@ -44,6 +44,8 @@ docker compose build \
 
 前端 Dockerfile 默认使用 `https://registry.npmmirror.com` 作为 npm 源，可用 `--build-arg NPM_REGISTRY=https://registry.npmjs.org` 覆盖。
 
+若容器运行时无法直连 DeepSeek API（`Network is unreachable` 或超时），请在根目录 `.env` 中配置 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`（Docker Desktop 环境一般使用 `http://http.docker.internal:3128`），然后 `docker compose up -d backend` 重建后端容器。
+
 ## 本地开发启动
 
 ### 1. 数据库
