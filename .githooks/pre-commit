@@ -1,0 +1,15 @@
+#!/bin/sh
+# 禁止直接向 main / master 分支提交；禁止在 dev 分支直接开发提交（仅允许合并产生的合并提交）
+branch=$(git symbolic-ref --short HEAD 2>/dev/null || echo "detached")
+case "$branch" in
+  main|master)
+    echo "✖ 禁止在 $branch 分支上直接修改/提交。请先从 dev 新建 feature/* 分支后再操作。" >&2
+    exit 1
+    ;;
+  dev)
+    if [ ! -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+      echo "✖ 禁止在 dev 分支上直接开发/提交。请从 dev 新建 feature/* 分支开发，完成后再合并回 dev。" >&2
+      exit 1
+    fi
+    ;;
+esac
